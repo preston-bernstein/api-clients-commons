@@ -182,25 +182,12 @@ def _get_token(timeout_s: float) -> str:
 def _invalidate_token_cache() -> None:
     """Clear the module-level token cache.
 
-    Called from two places: the 401-retry path in `_call_browse_api()` (a
-    token eBay rejected before its stated expiry must not be reused on the
-    retry) and `_reset_token_cache_for_tests()` below (test isolation). Kept
-    as the single real implementation so the 401-retry path — production
-    behavior — never depends on a function whose name/docstring promise
-    "test isolation only", which would make it look like safe-to-delete test
-    scaffolding to a future refactor.
+    Called by the 401-retry path in `_call_browse_api()` (a token eBay rejected
+    before its stated expiry must not be reused on the retry) and by the tests
+    for isolation.
     """
     global _token_cache
     _token_cache = None
-
-
-def _reset_token_cache_for_tests() -> None:
-    """Clear the module-level token cache. For test isolation only.
-
-    Thin alias for `_invalidate_token_cache()`, kept under this name because
-    `tests/test_ebay.py` refers to it this way.
-    """
-    _invalidate_token_cache()
 
 
 def _browse_get(
