@@ -11,7 +11,7 @@ test = ["pytest>=8", "pytest-httpserver"]
 dev = ["ruff==0.16.1", "mypy==2.4.1", "types-requests"]
 
 [dependency-groups]
-dev = ["ruff==0.16.1", "mypy==2.4.1", "pytest>=8", "pytest-httpserver", "types-requests"]
+dev = ["ruff==0.16.1", "mypy==2.4.1", "pytest>=8", "pytest-httpserver", "types-requests", "vulture>=2.16"]
 
 [build-system]
 requires = ["hatchling"]
@@ -53,3 +53,8 @@ ignore = []
 [tool.mypy]
 strict = true
 files = ["src"]
+
+[tool.vulture]
+# Dead code (python-uv pack).
+paths = ["src"]
+min_confidence = 60

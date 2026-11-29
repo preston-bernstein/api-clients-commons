@@ -17,9 +17,9 @@ from api_clients_commons.ebay.errors import EbayApiRequestFailed, EbayCredential
 
 @pytest.fixture(autouse=True)
 def _reset_token_cache():
-    client._reset_token_cache_for_tests()
+    client._invalidate_token_cache()
     yield
-    client._reset_token_cache_for_tests()
+    client._invalidate_token_cache()
 
 
 @pytest.fixture(autouse=True)
@@ -203,7 +203,7 @@ class TestInvalidateTokenCache:
     def test_reset_for_tests_is_an_alias(self):
         with patch.object(client.requests, "post", return_value=_token_response()):
             client._get_token(10.0)
-        client._reset_token_cache_for_tests()
+        client._invalidate_token_cache()
         assert client._token_cache is None
 
 
