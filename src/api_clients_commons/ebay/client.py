@@ -163,16 +163,26 @@ def _get_token(timeout_s: float) -> str:
     Raises:
         EbayCredentialsMissing: If credentials are unset or blank.
         EbayApiRequestFailed: If the token request fails, either at the
-            HTTP layer (connection error/timeout) or via a non-2xx response.
+            HTTP layer (connection error/timeout), via a non-2xx response,
+            or because a 2xx body is not JSON or lacks access_token or
+            expires_in.
     """
     global _token_cache
 
     if _token_cache is not None and time.monotonic() < _token_cache[1]:
         return _token_cache[0]
 
-    payload = _request_token(timeout_s).json()
-    access_token: str = payload["access_token"]
-    expires_in = payload["expires_in"]
+    response = _request_token(timeout_s)
+    try:
+        payload = response.json()
+        access_token: str = payload["access_token"]
+        expires_in = float(payload["expires_in"])
+    except (ValueError, KeyError, TypeError) as exc:
+        raise EbayApiRequestFailed(
+            "eBay OAuth token response malformed",
+            status=response.status_code,
+            body=str(response.text)[:200],
+        ) from exc
 
     _token_cache = (access_token, time.monotonic() + expires_in - 60)
 

@@ -337,3 +337,37 @@ class TestFetchUrl:
     def test_raises_value_error_for_neither_shape(self):
         with pytest.raises(ValueError, match="matches neither"):
             client.fetch_url("https://www.ebay.com/some/other/page")
+
+
+# ---- Malformed token responses ----------------------------------------------
+
+
+class TestGetTokenMalformed:
+    def test_non_json_200_raises_request_failed(self):
+        resp = MagicMock()
+        resp.ok = True
+        resp.status_code = 200
+        resp.text = "<html>" + "x" * 500
+        resp.json.side_effect = ValueError("Expecting value")
+        with (
+            patch.object(client.requests, "post", return_value=resp),
+            pytest.raises(EbayApiRequestFailed) as exc_info,
+        ):
+            client._get_token(10.0)
+        assert exc_info.value.status == 200
+        assert exc_info.value.body == resp.text[:200]
+        assert "test-client-secret" not in str(exc_info.value)
+
+    def test_missing_expires_in_raises_request_failed(self):
+        resp = MagicMock()
+        resp.ok = True
+        resp.status_code = 200
+        resp.text = '{"access_token": "tok"}'
+        resp.json.return_value = {"access_token": "tok"}
+        with (
+            patch.object(client.requests, "post", return_value=resp),
+            pytest.raises(EbayApiRequestFailed) as exc_info,
+        ):
+            client._get_token(10.0)
+        assert exc_info.value.status == 200
+        assert "malformed" in str(exc_info.value)
